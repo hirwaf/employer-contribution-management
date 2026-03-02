@@ -1,0 +1,52 @@
+services:
+  db:
+    container_name: ecm-db
+    image: postgres:16
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: ${DATABASE_USER:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
+      POSTGRES_DB: ${DATABASE_NAME:-employer_contributions}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U ${DATABASE_USER:-postgres} -d ${DATABASE_NAME:-employer_contributions}',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    container_name: ecm-app
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    command: npm run start:dev
+    ports:
+      - '3000:3000'
+    environment:
+      - NODE_ENV=${NODE_ENV:-dev}
+      - DATABASE_HOST=${DATABASE_HOST:-db}
+      - DATABASE_PORT=${DATABASE_PORT:-5432}
+      - DATABASE_NAME=${DATABASE_NAME:-employer_contributions}
+      - DATABASE_USER=${DATABASE_USER:-postgres}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-postgres}
+      - JWT_SECRET=${JWT_SECRET:-supersecret}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-1d}
+      - THROTTLER_TTL=${THROTTLER_TTL:-60}
+      - THROTTLER_LIMIT=${THROTTLER_LIMIT:-10}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./src:/usr/src/app/src
+      - ./test:/usr/src/app/test
+
+volumes:
+  pgdata:
