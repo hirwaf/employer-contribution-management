@@ -9,6 +9,7 @@ import {
   Query,
   UseGuards,
   ParseUUIDPipe,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -57,7 +58,15 @@ export class EmployersController {
   @ApiOperation({ summary: 'Get an employer by id' })
   @ApiResponse({ status: 200, description: 'Returns the employer.' })
   @ApiResponse({ status: 404, description: 'Employer not found.' })
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
+  findOne(
+    @Param(
+      'id',
+      new ParseUUIDPipe({
+        exceptionFactory: () => new NotFoundException('Employer not found'),
+      }),
+    )
+    id: string,
+  ) {
     return this.employersService.findOne(id);
   }
 
@@ -67,7 +76,13 @@ export class EmployersController {
   @ApiResponse({ status: 200, description: 'Employer successfully updated.' })
   @ApiResponse({ status: 404, description: 'Employer not found.' })
   update(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param(
+      'id',
+      new ParseUUIDPipe({
+        exceptionFactory: () => new NotFoundException('Employer not found'),
+      }),
+    )
+    id: string,
     @Body() updateEmployerDto: UpdateEmployerDto,
   ) {
     return this.employersService.update(id, updateEmployerDto);
@@ -78,7 +93,15 @@ export class EmployersController {
   @ApiOperation({ summary: 'Delete an employer (Admin only)' })
   @ApiResponse({ status: 200, description: 'Employer successfully deleted.' })
   @ApiResponse({ status: 404, description: 'Employer not found.' })
-  remove(@Param('id', ParseUUIDPipe) id: string) {
+  remove(
+    @Param(
+      'id',
+      new ParseUUIDPipe({
+        exceptionFactory: () => new NotFoundException('Employer not found'),
+      }),
+    )
+    id: string,
+  ) {
     return this.employersService.remove(id);
   }
 }

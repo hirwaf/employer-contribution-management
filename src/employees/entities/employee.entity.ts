@@ -6,10 +6,13 @@ import {
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import { Employer } from '../../employers/entities/employer.entity';
 
 @Entity('employees')
+@Index(['employerId'])
+@Index(['createdAt'])
 export class Employee {
   @PrimaryGeneratedColumn('uuid')
   id: string;

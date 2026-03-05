@@ -1,79 +1,78 @@
 # Employer Contribution Management API
 
-A robust NestJS backend API for a simplified Employer Contribution Management System. It allows employers to register, manage employees, create declarations, auto-calculate contribution amounts (Pension 6%, Medical 7.5%, Maternity 0.3%), and submit them securely.
+A NestJS-powered API for managing employer contributions. It handles registrations, employee management, and automated monthly declarations for pension, medical, and maternity.
 
-## Features
+## Requirements
 
-- **Authentication:** JWT-based stateless authentication with bcrypt password hashing.
-- **Role-Based Access Control (RBAC):** Distinct `admin` and `employer` roles.
-- **Employer Management:** Registration, suspended/active statuses.
-- **Employee Management:** Scoped to specific employers, unique national IDs.
-- **Declarations:** Auto-calculates Pension, Medical, and Maternity amounts.
-- **Immutability:** Submitted and Validated declarations cannot be edited.
-- **Summary Reports:** Get contributions grouped by month, filterable by date.
-- **API Documentation:** Interactive Swagger UI available at `/api/docs`.
-- **Database:** PostgreSQL with TypeORM and automated migrations.
-- **Docker Ready:** `Dockerfile` and `docker-compose.yml` for instant setup.
+- Docker
+- Docker Compose
 
-## Technical Decisions & Assumptions
+## Setup Instructions (Docker)
 
-- **Assumption on Maternity Rate:** The description requested a 0.3% rate for Medical? Wait, the spec said "maternity 0.3". We assumed this meant 0.3% (0.003).
-- **Primary Keys:** Using `UUID v4` rather than auto-incrementing integers for security (prevents ID enumeration) and distributed readiness.
-- **Immutability:** Declarations have statuses (`DRAFT`, `SUBMITTED`, `VALIDATED`, `REJECTED`). Endpoints enforce that only `DRAFT` declarations can be modified or submitted.
-- **Transactions:** The auto-calculation of contribution lines runs inside a database transaction to ensure atomicity.
+1. Create your environment variables file:
 
-## Getting Started
+   ```bash
+   cp .env.example .env
+   ```
 
-### Prerequisites
+2. Start the application and the PostgreSQL database in detached mode:
 
-- Node.js (v20 LTS recommended)
-- Docker & Docker Compose
-- PostgreSQL (if running without Docker)
+   ```bash
+   docker compose up -d
+   ```
 
-### 1. Environment Setup
+3. Run database migrations to set up the schema:
 
-Copy the example environment variables:
+   ```bash
+   docker exec -it ecm-app npm run migration:run
+   ```
 
-```bash
-cp .env.example .env
-```
+4. Seed the database with demo data:
+   ```bash
+   docker exec -it ecm-app npm run seed
+   ```
 
-### 2. Run with Docker (Recommended)
+Once running, access the interactive API documentation at `http://localhost:3000/api/docs`.
 
-Start the application and the PostgreSQL database:
+### Test Accounts
 
-```bash
-docker compose up -d
-```
+- Admin: admin@example.com / admin123
+- Employer: hr@techinnovations.rw / employer123
 
-Apply Database Migrations and Seed initial Demo Data:
+## Running Tests (Docker)
+
+To run the end-to-end tests within the Docker container:
 
 ```bash
-docker exec -it ecm-app npm run migration:run
-docker exec -it ecm-app npm run seed
+docker exec -it -e DATABASE_HOST=db ecm-app npm run test:e2e
 ```
 
-## API Documentation
+## Architecture Decisions
 
-Once the server is running, the interactive Swagger documentation is available at:
+- Framework: NestJS for its modular architecture and built-in Swagger support.
+- Database: PostgreSQL with TypeORM for typed queries and migrations.
+- Security: UUID v4 keys to prevent ID enumeration and global rate limiting on auth.
+- Observability: Winston configured for standard NestJS-style console logging.
+- Reliability: Database transactions for atomic declaration processing.
 
-[http://localhost:3000/api/docs](http://localhost:3000/api/docs)
+## Assumptions
 
-### Demo Credentials (from Seed Script)
+- Integrity: National IDs are unique; each employee is linked to one employer.
+- Permissions: Admins can manage all data, while employers are restricted to their own.
+- Environment: The system is optimized for containerized Docker deployments.
 
-**Admin Account:**
+## Database Query Analysis
 
-- **Email:** `admin@example.com`
-- **Password:** `admin123`
+I've specifically indexed several columns to prevent the API from slowing down as the data grows:
 
-**Employer Account:**
+- **Foreign Keys**: Columns like `employer_id` and `declaration_id` are indexed because they're used in almost every join and filter. Without these, simple listings would eventually require full table scans.
+- **Unique Constraints**: Indexed `national_id` for employees and `tin` for employers. This keeps validation checks during registration extremely fast.
+- **Reporting**: The `period` and `status` columns in the declarations table are indexed together. This makes the monthly contribution summaries snap, even when filtering through thousands of records.
+- **Pagination**: Performance is maintained on list views by ensuring the default sort columns (like `created_at`) are indexed.
 
-- **Email:** `hr@techinnovations.rw`
-- **Password:** `employer123`
+## Future Improvements
 
-## Running Tests
-
-```bash
-# e2e tests
-npm run test:e2e
-```
+- Async Processing: Integrate RabbitMQ for background tasks like email notifications.
+- Caching: Add Redis to speed up frequent lookups.
+- Testing: Increase E2E coverage for the full declaration lifecycle.
+- Pagination: Move to cursor-based pagination for larger datasets.

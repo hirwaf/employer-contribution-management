@@ -8,6 +8,7 @@ import {
   Query,
   UseGuards,
   ParseUUIDPipe,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -75,7 +76,13 @@ export class DeclarationsController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   findOne(
     @Query('employerId') employerId: string | undefined,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param(
+      'id',
+      new ParseUUIDPipe({
+        exceptionFactory: () => new NotFoundException('Declaration not found'),
+      }),
+    )
+    id: string,
     @CurrentUser() user: User,
   ) {
     return this.declarationsService.findOne(employerId, id, user);
@@ -88,7 +95,13 @@ export class DeclarationsController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   submit(
     @Query('employerId') employerId: string | undefined,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param(
+      'id',
+      new ParseUUIDPipe({
+        exceptionFactory: () => new NotFoundException('Declaration not found'),
+      }),
+    )
+    id: string,
     @CurrentUser() user: User,
   ) {
     return this.declarationsService.submit(employerId, id, user);
@@ -101,7 +114,13 @@ export class DeclarationsController {
   })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   updateStatus(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param(
+      'id',
+      new ParseUUIDPipe({
+        exceptionFactory: () => new NotFoundException('Declaration not found'),
+      }),
+    )
+    id: string,
     @Body('status') status: DeclarationStatus,
   ) {
     return this.declarationsService.updateStatus(id, status);

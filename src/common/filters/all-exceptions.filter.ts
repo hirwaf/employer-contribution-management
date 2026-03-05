@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import { QueryFailedError } from 'typeorm';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -18,25 +19,55 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const { httpAdapter } = this.httpAdapterHost;
     const ctx = host.switchToHttp();
 
-    const httpStatus =
+    let httpStatus =
       exception instanceof HttpException
         ? exception.getStatus()
         : HttpStatus.INTERNAL_SERVER_ERROR;
+
+    let errorResponse: Record<string, unknown> | string =
+      exception instanceof HttpException
+        ? (exception.getResponse() as Record<string, unknown> | string)
+        : 'Internal server error';
+
+    if (exception instanceof QueryFailedError) {
+      const err = exception as unknown as {
+        code?: string;
+        driverError?: { code?: string };
+      };
+      if (
+        err.code === '23505' ||
+        err.driverError?.code === '23505' ||
+        exception.message.includes('duplicate key value')
+      ) {
+        httpStatus = HttpStatus.CONFLICT;
+        errorResponse = {
+          message: 'Duplicate key value violates unique constraint',
+          error: 'Conflict',
+          statusCode: HttpStatus.CONFLICT,
+        };
+      }
+    }
 
     const responseBody = {
       statusCode: httpStatus,
       timestamp: new Date().toISOString(),
       path: String(httpAdapter.getRequestUrl(ctx.getRequest<Request>())),
-      message:
-        exception instanceof HttpException
-          ? exception.getResponse()
-          : 'Internal server error',
+      ...(typeof errorResponse === 'object' && errorResponse !== null
+        ? errorResponse
+        : { message: errorResponse }),
     };
 
     if (httpStatus === (HttpStatus.INTERNAL_SERVER_ERROR as number)) {
       this.logger.error(
-        `Exception: ${exception instanceof Error ? exception.message : 'Unknown'}`,
+        exception instanceof Error ? exception.message : 'Unknown exception',
         exception instanceof Error ? exception.stack : undefined,
+        {
+          context: 'AllExceptionsFilter',
+          path: responseBody.path,
+          method: ctx.getRequest<Request>().method,
+          statusCode: httpStatus,
+          error: exception,
+        },
       );
     }
 

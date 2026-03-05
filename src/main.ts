@@ -17,9 +17,13 @@ async function bootstrap() {
           format: winston.format.combine(
             winston.format.timestamp(),
             winston.format.ms(),
-            nestWinstonModuleUtilities.format.nestLike('ECM-API', {
-              colors: true,
-            }),
+            nestWinstonModuleUtilities.format.nestLike(
+              'EmployerContributionAPI',
+              {
+                colors: true,
+                prettyPrint: true,
+              },
+            ),
           ),
         }),
       ],

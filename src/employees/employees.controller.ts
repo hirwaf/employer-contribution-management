@@ -8,6 +8,7 @@ import {
   Query,
   UseGuards,
   ParseUUIDPipe,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -68,7 +69,13 @@ export class EmployeesController {
   @ApiResponse({ status: 404, description: 'Employee not found.' })
   findOne(
     @Query('employerId') employerId: string | undefined,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param(
+      'id',
+      new ParseUUIDPipe({
+        exceptionFactory: () => new NotFoundException('Employee not found'),
+      }),
+    )
+    id: string,
     @CurrentUser() user: User,
   ) {
     return this.employeesService.findOne(employerId, id, user);
@@ -81,7 +88,13 @@ export class EmployeesController {
   @ApiResponse({ status: 404, description: 'Employee not found.' })
   update(
     @Query('employerId') employerId: string | undefined,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param(
+      'id',
+      new ParseUUIDPipe({
+        exceptionFactory: () => new NotFoundException('Employee not found'),
+      }),
+    )
+    id: string,
     @Body() updateEmployeeDto: UpdateEmployeeDto,
     @CurrentUser() user: User,
   ) {

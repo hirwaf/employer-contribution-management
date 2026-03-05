@@ -7,6 +7,7 @@ import {
   JoinColumn,
   OneToMany,
   BeforeInsert,
+  Index,
 } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
 import { Employer } from '../../employers/entities/employer.entity';
@@ -20,6 +21,9 @@ export enum DeclarationStatus {
 }
 
 @Entity('declarations')
+@Index(['employerId'])
+@Index(['period', 'status'])
+@Index(['createdAt'])
 export class Declaration {
   @PrimaryGeneratedColumn('uuid')
   id: string;

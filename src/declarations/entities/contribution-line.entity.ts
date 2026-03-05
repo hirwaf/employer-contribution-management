@@ -4,11 +4,14 @@ import {
   Column,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import { Declaration } from './declaration.entity';
 import { Employee } from '../../employees/entities/employee.entity';
 
 @Entity('contribution_lines')
+@Index(['declarationId'])
+@Index(['employeeId'])
 export class ContributionLine {
   @PrimaryGeneratedColumn('uuid')
   id: string;
