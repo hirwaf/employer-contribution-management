@@ -47,11 +47,11 @@ To run the end-to-end tests within the Docker container:
 docker exec -it -e DATABASE_HOST=db ecm-app npm run test:e2e
 ```
 
-## Architecture Decisions
+## Architecture
 
 - Framework: NestJS for its modular architecture and built-in Swagger support.
 - Database: PostgreSQL with TypeORM for typed queries and migrations.
-- Security: UUID v4 keys to prevent ID enumeration and global rate limiting on auth.
+- Security: JWT-based authentication (Bearer token) with role-based access control, UUID v4 keys to prevent ID enumeration, and global rate limiting on auth.
 - Observability: Winston configured for standard NestJS-style console logging.
 - Reliability: Database transactions for atomic declaration processing.
 
